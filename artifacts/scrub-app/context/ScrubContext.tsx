@@ -41,6 +41,16 @@ export interface BlackoutRect {
   height: number;
 }
 
+export interface BatchItem {
+  id: string;
+  uri: string;
+  fileName: string;
+  fileSize?: number;
+  purgedUri?: string;
+  purgedFileSize?: number;
+  status: "pending" | "purging" | "done" | "error";
+}
+
 interface DailyUsage {
   date: string;
   count: number;
@@ -145,6 +155,12 @@ interface ScrubContextValue {
   showPaywall: boolean;
   setShowPaywall: (v: boolean) => void;
   purchasePro: () => Promise<void>;
+  batchItems: BatchItem[];
+  isBatchPurging: boolean;
+  selectBatch: () => Promise<void>;
+  purgeBatch: () => Promise<void>;
+  shareBatchItem: (id: string) => Promise<void>;
+  clearBatch: () => void;
 }
 
 const ScrubContext = createContext<ScrubContextValue | null>(null);
@@ -160,7 +176,10 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
   const [dailyCount, setDailyCount] = useState(0);
   const [isPro] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
+  const [batchItems, setBatchItems] = useState<BatchItem[]>([]);
+  const [isBatchPurging, setIsBatchPurging] = useState(false);
   const tempFiles = useRef<string[]>([]);
+  const dailyCountRef = useRef(dailyCount);
 
   useEffect(() => {
     loadDailyCount();
@@ -328,6 +347,118 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  const selectBatch = useCallback(async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission needed", "Please allow access to your photo library.");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 1,
+      allowsMultipleSelection: true,
+      selectionLimit: 20,
+    });
+    if (result.canceled || !result.assets.length) return;
+    const items: BatchItem[] = result.assets.map((asset, i) => ({
+      id: `${Date.now()}-${i}`,
+      uri: asset.uri,
+      fileName: asset.fileName ?? `photo_${i + 1}.jpg`,
+      fileSize: asset.fileSize ?? undefined,
+      status: "pending",
+    }));
+    setBatchItems((prev) => {
+      const existingIds = new Set(prev.map((b) => b.uri));
+      const fresh = items.filter((it) => !existingIds.has(it.uri));
+      return [...prev, ...fresh];
+    });
+  }, []);
+
+  const purgeBatch = useCallback(async () => {
+    setIsBatchPurging(true);
+    let localCount = dailyCountRef.current;
+
+    setBatchItems((prev) =>
+      prev.map((item) =>
+        item.status === "pending" ? item : item
+      )
+    );
+
+    const snapshot = batchItems.filter((b) => b.status === "pending");
+
+    for (const item of snapshot) {
+      if (!isPro && localCount >= FREE_LIMIT) break;
+
+      setBatchItems((prev) =>
+        prev.map((b) => (b.id === item.id ? { ...b, status: "purging" } : b))
+      );
+
+      try {
+        const result = await ImageManipulator.manipulateAsync(item.uri, [], {
+          format: ImageManipulator.SaveFormat.JPEG,
+          compress: 0.95,
+        });
+        tempFiles.current.push(result.uri);
+
+        let pSize: number | undefined;
+        try {
+          const info = await FileSystem.getInfoAsync(result.uri);
+          pSize = info.exists ? (info as { size?: number }).size : undefined;
+        } catch { /* ignore */ }
+
+        localCount += 1;
+        dailyCountRef.current = localCount;
+        setDailyCount(localCount);
+        await AsyncStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ date: todayString(), count: localCount })
+        );
+
+        setBatchItems((prev) =>
+          prev.map((b) =>
+            b.id === item.id
+              ? { ...b, status: "done", purgedUri: result.uri, purgedFileSize: pSize }
+              : b
+          )
+        );
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      } catch {
+        setBatchItems((prev) =>
+          prev.map((b) => (b.id === item.id ? { ...b, status: "error" } : b))
+        );
+      }
+    }
+
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setIsBatchPurging(false);
+  }, [batchItems, isPro]);
+
+  const shareBatchItem = useCallback(
+    async (id: string) => {
+      const item = batchItems.find((b) => b.id === id);
+      const uri = item?.purgedUri ?? item?.uri;
+      if (!uri) return;
+      if (Platform.OS === "web") {
+        Alert.alert("Not supported", "Sharing is not available on web.");
+        return;
+      }
+      try {
+        const isAvailable = await Sharing.isAvailableAsync();
+        if (!isAvailable) return;
+        await Sharing.shareAsync(uri, { mimeType: "image/jpeg", dialogTitle: "Share secure image" });
+      } catch { /* ignore */ }
+    },
+    [batchItems]
+  );
+
+  const clearBatch = useCallback(() => {
+    setBatchItems([]);
+  }, []);
+
+  useEffect(() => {
+    dailyCountRef.current = dailyCount;
+  }, [dailyCount]);
+
   return (
     <ScrubContext.Provider
       value={{
@@ -348,6 +479,12 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
         showPaywall,
         setShowPaywall,
         purchasePro,
+        batchItems,
+        isBatchPurging,
+        selectBatch,
+        purgeBatch,
+        shareBatchItem,
+        clearBatch,
       }}
     >
       {children}

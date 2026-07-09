@@ -26,6 +26,7 @@ function RootLayoutNav() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="editor" options={{ headerShown: false, presentation: "modal" }} />
       <Stack.Screen name="paywall" options={{ headerShown: false, presentation: "modal" }} />
+      <Stack.Screen name="batch" options={{ headerShown: false, presentation: "modal" }} />
     </Stack>
   );
 }

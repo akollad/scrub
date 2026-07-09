@@ -374,6 +374,13 @@ export default function HomeScreen() {
               <Text style={styles.pickBtnText}>Select Photo</Text>
             </LinearGradient>
           </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.batchBtn, { opacity: pressed ? 0.7 : 1 }]}
+            onPress={() => router.push("/batch")}
+          >
+            <Feather name="layers" size={15} color="#7777AA" />
+            <Text style={styles.batchBtnText}>Batch Clean Multiple Photos</Text>
+          </Pressable>
           <Text style={styles.emptyHint}>
             {isPro ? "Pro — unlimited cleanings" : `${freeLeft} of 3 free cleanings remaining today`}
           </Text>
@@ -686,6 +693,24 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Inter_700Bold",
     color: "#000",
+  },
+  batchBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingVertical: 13,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    backgroundColor: "rgba(119,119,170,0.06)",
+    borderWidth: 1,
+    borderColor: "#252540",
+    width: "100%",
+  },
+  batchBtnText: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: "#7777AA",
   },
   emptyHint: {
     fontSize: 12,
