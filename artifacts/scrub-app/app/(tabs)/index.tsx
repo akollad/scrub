@@ -1,0 +1,678 @@
+import { Feather } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import React, { useEffect, useRef } from "react";
+import {
+  Animated,
+  Dimensions,
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useScrub } from "@/context/ScrubContext";
+import { useColors } from "@/hooks/useColors";
+
+const { width: SCREEN_W } = Dimensions.get("window");
+const IMAGE_MAX_H = 260;
+
+function MetadataRow({
+  icon,
+  label,
+  value,
+  isSensitive,
+  isPurged,
+}: {
+  icon: string;
+  label: string;
+  value: string;
+  isSensitive: boolean;
+  isPurged: boolean;
+}) {
+  const isRedNow = isSensitive && !isPurged;
+  const color = isRedNow ? "#FF4B4B" : isPurged && !isSensitive ? "#00D4AA" : "#7777AA";
+
+  return (
+    <View style={metaStyles.row}>
+      <View style={[metaStyles.iconWrap, { backgroundColor: isRedNow ? "rgba(255,75,75,0.1)" : isPurged ? "rgba(0,212,170,0.1)" : "rgba(119,119,170,0.08)" }]}>
+        <Feather name={icon as any} size={14} color={color} />
+      </View>
+      <View style={metaStyles.rowContent}>
+        <Text style={metaStyles.rowLabel}>{label}</Text>
+        <Text style={[metaStyles.rowValue, { color }]} numberOfLines={1}>
+          {value}
+        </Text>
+      </View>
+      {isRedNow && (
+        <View style={metaStyles.alertDot} />
+      )}
+      {isPurged && (
+        <Feather name="check-circle" size={14} color="#00D4AA" />
+      )}
+    </View>
+  );
+}
+
+const metaStyles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#252540",
+  },
+  iconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rowContent: {
+    flex: 1,
+  },
+  rowLabel: {
+    fontSize: 11,
+    color: "#7777AA",
+    fontFamily: "Inter_500Medium",
+    letterSpacing: 0.3,
+    textTransform: "uppercase",
+    marginBottom: 1,
+  },
+  rowValue: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+  },
+  alertDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#FF4B4B",
+  },
+});
+
+export default function HomeScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const {
+    selectedImage,
+    exifFields,
+    isPurged,
+    isPurging,
+    dailyCount,
+    isPro,
+    pickImage,
+    purgeExif,
+    shareImage,
+    clearImage,
+    setShowPaywall,
+  } = useScrub();
+
+  const scanAnim = useRef(new Animated.Value(0)).current;
+  const fadeIn = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (selectedImage) {
+      Animated.timing(fadeIn, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+    } else {
+      fadeIn.setValue(0);
+    }
+  }, [selectedImage]);
+
+  useEffect(() => {
+    if (isPurging) {
+      scanAnim.setValue(0);
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(scanAnim, { toValue: 1, duration: 900, useNativeDriver: true }),
+          Animated.timing(scanAnim, { toValue: 0, duration: 0, useNativeDriver: true }),
+        ]),
+        { iterations: 3 }
+      ).start();
+    } else {
+      scanAnim.setValue(0);
+    }
+  }, [isPurging]);
+
+  const freeLeft = Math.max(0, 3 - dailyCount);
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  if (!selectedImage) {
+    return (
+      <View style={[styles.root, { backgroundColor: "#070710" }]}>
+        <View style={[styles.emptyHeader, { paddingTop: topPad + 8 }]}>
+          <View style={styles.logoRow}>
+            <View style={styles.logoIcon}>
+              <Feather name="shield" size={16} color="#00D4AA" />
+            </View>
+            <Text style={styles.logoText}>SCRUB</Text>
+          </View>
+          {!isPro && (
+            <Pressable style={styles.proBadge} onPress={() => setShowPaywall(true)}>
+              <Text style={styles.proBadgeText}>{freeLeft} free left</Text>
+            </Pressable>
+          )}
+        </View>
+
+        <View style={styles.emptyBody}>
+          <LinearGradient
+            colors={["rgba(0,212,170,0.08)", "transparent"]}
+            style={styles.emptyGlow}
+          />
+          <View style={styles.emptyIconWrap}>
+            <LinearGradient
+              colors={["rgba(0,212,170,0.15)", "rgba(0,212,170,0.04)"]}
+              style={styles.emptyIconBg}
+            >
+              <Feather name="shield" size={48} color="#00D4AA" />
+            </LinearGradient>
+          </View>
+          <Text style={styles.emptyTitle}>Privacy Guard</Text>
+          <Text style={styles.emptySubtitle}>
+            Strip hidden GPS, device, and timestamp data{"\n"}from your photos before sharing.
+          </Text>
+
+          <View style={styles.pillRow}>
+            {["GPS", "Device", "Date", "Software"].map((tag) => (
+              <View key={tag} style={styles.pill}>
+                <Text style={styles.pillText}>{tag}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View style={[styles.emptyFooter, { paddingBottom: bottomPad + 24 }]}>
+          <Pressable
+            style={({ pressed }) => [styles.pickBtn, { opacity: pressed ? 0.85 : 1 }]}
+            onPress={pickImage}
+          >
+            <LinearGradient
+              colors={["#00D4AA", "#00A87E"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.pickBtnGradient}
+            >
+              <Feather name="image" size={18} color="#000" />
+              <Text style={styles.pickBtnText}>Select Photo</Text>
+            </LinearGradient>
+          </Pressable>
+          <Text style={styles.emptyHint}>
+            {isPro ? "Pro — unlimited cleanings" : `${freeLeft} of 3 free cleanings remaining today`}
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  const sensitiveCount = exifFields.filter((f) => f.isSensitive && !isPurged).length;
+
+  return (
+    <View style={[styles.root, { backgroundColor: "#070710" }]}>
+      <View style={[styles.header, { paddingTop: topPad + 8 }]}>
+        <View style={styles.logoRow}>
+          <View style={styles.logoIcon}>
+            <Feather name="shield" size={14} color="#00D4AA" />
+          </View>
+          <Text style={styles.logoText}>SCRUB</Text>
+        </View>
+        <View style={styles.headerRight}>
+          {!isPro && (
+            <Pressable style={styles.proBadge} onPress={() => setShowPaywall(true)}>
+              <Text style={styles.proBadgeText}>{freeLeft} free left</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={clearImage} hitSlop={12}>
+            <Feather name="x" size={20} color="rgba(240,240,245,0.4)" />
+          </Pressable>
+        </View>
+      </View>
+
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad + 24 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <Animated.View style={[styles.imageCard, { opacity: fadeIn }]}>
+          <Image
+            source={{ uri: selectedImage.uri }}
+            style={styles.imagePreview}
+            resizeMode="cover"
+          />
+          {blackoutRectsOverlay()}
+          {isPurging && (
+            <Animated.View
+              style={[
+                styles.scanLine,
+                {
+                  transform: [
+                    {
+                      translateY: scanAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0, IMAGE_MAX_H],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
+          )}
+          {isPurged && (
+            <View style={styles.purgedBadge}>
+              <Feather name="check" size={12} color="#000" />
+              <Text style={styles.purgedBadgeText}>PURGED</Text>
+            </View>
+          )}
+          {!isPurged && sensitiveCount > 0 && (
+            <View style={styles.alertBadge}>
+              <Feather name="alert-triangle" size={12} color="#000" />
+              <Text style={styles.alertBadgeText}>{sensitiveCount} risk{sensitiveCount !== 1 ? "s" : ""} found</Text>
+            </View>
+          )}
+        </Animated.View>
+
+        <View style={styles.metaCard}>
+          <View style={styles.metaHeader}>
+            <Text style={styles.metaTitle}>
+              {isPurged ? "Metadata Purged" : "Detected Metadata"}
+            </Text>
+            {!isPurged && sensitiveCount > 0 && (
+              <View style={styles.riskChip}>
+                <Text style={styles.riskChipText}>{sensitiveCount} sensitive</Text>
+              </View>
+            )}
+            {isPurged && (
+              <View style={styles.safeChip}>
+                <Feather name="shield" size={11} color="#00D4AA" />
+                <Text style={styles.safeChipText}>Safe to share</Text>
+              </View>
+            )}
+          </View>
+
+          {exifFields.map((field) => (
+            <MetadataRow
+              key={field.key}
+              icon={field.icon}
+              label={field.label}
+              value={field.value}
+              isSensitive={field.isSensitive}
+              isPurged={isPurged}
+            />
+          ))}
+        </View>
+
+        <View style={styles.actions}>
+          {!isPurged ? (
+            <Pressable
+              style={({ pressed }) => [
+                styles.purgeBtn,
+                { opacity: pressed || isPurging ? 0.8 : 1 },
+              ]}
+              onPress={purgeExif}
+              disabled={isPurging}
+            >
+              <View style={styles.purgeBtnInner}>
+                <Feather
+                  name={isPurging ? "loader" : "trash-2"}
+                  size={18}
+                  color="#FF4B4B"
+                />
+                <Text style={styles.purgeBtnText}>
+                  {isPurging ? "Purging..." : "Purge All Data"}
+                </Text>
+              </View>
+            </Pressable>
+          ) : null}
+
+          {isPurged && (
+            <Pressable
+              style={({ pressed }) => [styles.shareBtn, { opacity: pressed ? 0.85 : 1 }]}
+              onPress={shareImage}
+            >
+              <LinearGradient
+                colors={["#00D4AA", "#00A87E"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.shareBtnGradient}
+              >
+                <Feather name="share-2" size={18} color="#000" />
+                <Text style={styles.shareBtnText}>Share Secure Image</Text>
+              </LinearGradient>
+            </Pressable>
+          )}
+
+          <Pressable
+            style={({ pressed }) => [styles.editBtn, { opacity: pressed ? 0.7 : 1 }]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push("/editor");
+            }}
+          >
+            <Feather name="edit-2" size={15} color="#7777AA" />
+            <Text style={styles.editBtnText}>Edit Visual</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function blackoutRectsOverlay() {
+  return null;
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  emptyHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingBottom: 8,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+  },
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  logoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  logoIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: "rgba(0, 212, 170, 0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(0, 212, 170, 0.2)",
+  },
+  logoText: {
+    fontSize: 15,
+    fontFamily: "Inter_700Bold",
+    color: "#F0F0F5",
+    letterSpacing: 3,
+  },
+  proBadge: {
+    backgroundColor: "rgba(255,75,75,0.12)",
+    borderRadius: 100,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: "rgba(255,75,75,0.25)",
+  },
+  proBadgeText: {
+    fontSize: 11,
+    color: "#FF8C00",
+    fontFamily: "Inter_600SemiBold",
+  },
+  emptyBody: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 32,
+  },
+  emptyGlow: {
+    position: "absolute",
+    top: -80,
+    left: "50%",
+    marginLeft: -150,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+  },
+  emptyIconWrap: {
+    marginBottom: 28,
+  },
+  emptyIconBg: {
+    width: 96,
+    height: 96,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(0, 212, 170, 0.2)",
+  },
+  emptyTitle: {
+    fontSize: 28,
+    fontFamily: "Inter_700Bold",
+    color: "#F0F0F5",
+    letterSpacing: -0.5,
+    marginBottom: 12,
+    textAlign: "center",
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: "#7777AA",
+    textAlign: "center",
+    fontFamily: "Inter_400Regular",
+    lineHeight: 22,
+    marginBottom: 24,
+  },
+  pillRow: {
+    flexDirection: "row",
+    gap: 8,
+    flexWrap: "wrap",
+    justifyContent: "center",
+  },
+  pill: {
+    backgroundColor: "rgba(255,75,75,0.08)",
+    borderRadius: 100,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: "rgba(255,75,75,0.2)",
+  },
+  pillText: {
+    fontSize: 11,
+    color: "#FF8C00",
+    fontFamily: "Inter_600SemiBold",
+    letterSpacing: 0.5,
+  },
+  emptyFooter: {
+    paddingHorizontal: 24,
+    alignItems: "center",
+    gap: 12,
+  },
+  pickBtn: {
+    width: "100%",
+    borderRadius: 14,
+    overflow: "hidden",
+  },
+  pickBtnGradient: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 18,
+    gap: 10,
+  },
+  pickBtnText: {
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
+    color: "#000",
+  },
+  emptyHint: {
+    fontSize: 12,
+    color: "#444466",
+    fontFamily: "Inter_400Regular",
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    gap: 14,
+  },
+  imageCard: {
+    borderRadius: 18,
+    overflow: "hidden",
+    height: IMAGE_MAX_H,
+    backgroundColor: "#0F0F1E",
+    position: "relative",
+  },
+  imagePreview: {
+    width: "100%",
+    height: "100%",
+  },
+  scanLine: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: 2,
+    backgroundColor: "#00D4AA",
+    shadowColor: "#00D4AA",
+    shadowOpacity: 1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  purgedBadge: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#00D4AA",
+    borderRadius: 100,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  purgedBadgeText: {
+    fontSize: 10,
+    fontFamily: "Inter_700Bold",
+    color: "#000",
+    letterSpacing: 1,
+  },
+  alertBadge: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#FF4B4B",
+    borderRadius: 100,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  alertBadgeText: {
+    fontSize: 10,
+    fontFamily: "Inter_700Bold",
+    color: "#000",
+    letterSpacing: 0.5,
+  },
+  metaCard: {
+    backgroundColor: "#0F0F1E",
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#252540",
+  },
+  metaHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 4,
+  },
+  metaTitle: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: "#F0F0F5",
+    letterSpacing: 0.5,
+  },
+  riskChip: {
+    backgroundColor: "rgba(255,75,75,0.12)",
+    borderRadius: 100,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  riskChipText: {
+    fontSize: 11,
+    color: "#FF4B4B",
+    fontFamily: "Inter_600SemiBold",
+  },
+  safeChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(0,212,170,0.1)",
+    borderRadius: 100,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  safeChipText: {
+    fontSize: 11,
+    color: "#00D4AA",
+    fontFamily: "Inter_600SemiBold",
+  },
+  actions: {
+    gap: 10,
+  },
+  purgeBtn: {
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: "rgba(255,75,75,0.4)",
+    backgroundColor: "rgba(255,75,75,0.06)",
+  },
+  purgeBtnInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 18,
+    gap: 10,
+  },
+  purgeBtnText: {
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
+    color: "#FF4B4B",
+    letterSpacing: 0.3,
+  },
+  shareBtn: {
+    borderRadius: 14,
+    overflow: "hidden",
+  },
+  shareBtnGradient: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 18,
+    gap: 10,
+  },
+  shareBtnText: {
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
+    color: "#000",
+  },
+  editBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: "rgba(119,119,170,0.08)",
+    borderWidth: 1,
+    borderColor: "#252540",
+  },
+  editBtnText: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: "#7777AA",
+  },
+});

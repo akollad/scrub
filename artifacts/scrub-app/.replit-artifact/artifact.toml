@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "Scrub: Privacy Guard"
+version = "1.0.0"
+id = "artifacts/scrub-app"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 19985
+
+[services.development]
+run = "pnpm --filter @workspace/scrub-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/scrub-app", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/scrub-app", "run", "serve" ]
+
+[services.env]
+PORT = "19985"
+BASE_PATH = "/"
