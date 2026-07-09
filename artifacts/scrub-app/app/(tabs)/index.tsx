@@ -19,6 +19,175 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useScrub } from "@/context/ScrubContext";
 import { useColors } from "@/hooks/useColors";
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function FileSizeCard({
+  originalSize,
+  purgedSize,
+}: {
+  originalSize: number;
+  purgedSize: number;
+}) {
+  const reduction = originalSize > 0 ? ((originalSize - purgedSize) / originalSize) * 100 : 0;
+  const purgedRatio = originalSize > 0 ? purgedSize / originalSize : 1;
+  const barAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(barAnim, {
+      toValue: 1,
+      duration: 700,
+      useNativeDriver: false,
+    }).start();
+  }, []);
+
+  const isSmaller = purgedSize < originalSize;
+
+  return (
+    <View style={sizeStyles.card}>
+      <View style={sizeStyles.header}>
+        <Feather name="file" size={13} color="#7777AA" />
+        <Text style={sizeStyles.title}>File Size Reduction</Text>
+        <View style={[sizeStyles.badge, { backgroundColor: isSmaller ? "rgba(0,212,170,0.12)" : "rgba(119,119,170,0.1)" }]}>
+          <Text style={[sizeStyles.badgeText, { color: isSmaller ? "#00D4AA" : "#7777AA" }]}>
+            {isSmaller ? `-${reduction.toFixed(1)}%` : "~same"}
+          </Text>
+        </View>
+      </View>
+
+      <View style={sizeStyles.barTrack}>
+        <View style={sizeStyles.barLabelRow}>
+          <Text style={sizeStyles.barLabelBefore}>Before</Text>
+          <Text style={sizeStyles.barLabelAfter}>After</Text>
+        </View>
+        <View style={sizeStyles.track}>
+          <View style={[sizeStyles.trackFull]} />
+          <Animated.View
+            style={[
+              sizeStyles.trackPurged,
+              {
+                width: barAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ["100%", `${Math.max(purgedRatio * 100, 8)}%`],
+                }),
+              },
+            ]}
+          />
+        </View>
+      </View>
+
+      <View style={sizeStyles.sizeRow}>
+        <View style={sizeStyles.sizeCol}>
+          <Text style={sizeStyles.sizeLabel}>ORIGINAL</Text>
+          <Text style={sizeStyles.sizeValue}>{formatBytes(originalSize)}</Text>
+        </View>
+        <Feather name="arrow-right" size={14} color="#444466" />
+        <View style={[sizeStyles.sizeCol, { alignItems: "flex-end" }]}>
+          <Text style={sizeStyles.sizeLabel}>CLEANED</Text>
+          <Text style={[sizeStyles.sizeValue, { color: "#00D4AA" }]}>{formatBytes(purgedSize)}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const sizeStyles = StyleSheet.create({
+  card: {
+    backgroundColor: "#0F0F1E",
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(0,212,170,0.15)",
+    gap: 12,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  title: {
+    flex: 1,
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: "#7777AA",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  badge: {
+    borderRadius: 100,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  badgeText: {
+    fontSize: 11,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: 0.3,
+  },
+  barTrack: {
+    gap: 4,
+  },
+  barLabelRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  barLabelBefore: {
+    fontSize: 10,
+    color: "#444466",
+    fontFamily: "Inter_400Regular",
+  },
+  barLabelAfter: {
+    fontSize: 10,
+    color: "#00D4AA",
+    fontFamily: "Inter_400Regular",
+  },
+  track: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "rgba(255,75,75,0.15)",
+    overflow: "hidden",
+    position: "relative",
+  },
+  trackFull: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    right: 0,
+    backgroundColor: "rgba(255,75,75,0.3)",
+    borderRadius: 3,
+  },
+  trackPurged: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: "#00D4AA",
+    borderRadius: 3,
+  },
+  sizeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  sizeCol: {
+    gap: 2,
+  },
+  sizeLabel: {
+    fontSize: 10,
+    color: "#444466",
+    fontFamily: "Inter_500Medium",
+    letterSpacing: 0.5,
+  },
+  sizeValue: {
+    fontSize: 15,
+    fontFamily: "Inter_700Bold",
+    color: "#F0F0F5",
+  },
+});
+
 const { width: SCREEN_W } = Dimensions.get("window");
 const IMAGE_MAX_H = 260;
 
@@ -106,6 +275,7 @@ export default function HomeScreen() {
     exifFields,
     isPurged,
     isPurging,
+    purgedFileSize,
     dailyCount,
     isPro,
     pickImage,
@@ -307,6 +477,13 @@ export default function HomeScreen() {
             />
           ))}
         </View>
+
+        {isPurged && selectedImage?.fileSize != null && purgedFileSize != null && (
+          <FileSizeCard
+            originalSize={selectedImage.fileSize}
+            purgedSize={purgedFileSize}
+          />
+        )}
 
         <View style={styles.actions}>
           {!isPurged ? (

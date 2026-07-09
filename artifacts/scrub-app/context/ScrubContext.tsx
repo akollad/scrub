@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as FileSystem from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
@@ -131,6 +132,7 @@ interface ScrubContextValue {
   exifFields: ExifField[];
   isPurged: boolean;
   purgedImageUri: string | null;
+  purgedFileSize: number | null;
   blackoutRects: BlackoutRect[];
   isPurging: boolean;
   dailyCount: number;
@@ -152,6 +154,7 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
   const [exifFields, setExifFields] = useState<ExifField[]>([]);
   const [isPurged, setIsPurged] = useState(false);
   const [purgedImageUri, setPurgedImageUri] = useState<string | null>(null);
+  const [purgedFileSize, setPurgedFileSize] = useState<number | null>(null);
   const [blackoutRects, setBlackoutRects] = useState<BlackoutRect[]>([]);
   const [isPurging, setIsPurging] = useState(false);
   const [dailyCount, setDailyCount] = useState(0);
@@ -223,6 +226,7 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
     setExifFields(fields);
     setIsPurged(false);
     setPurgedImageUri(null);
+    setPurgedFileSize(null);
     setBlackoutRects([]);
   }, [dailyCount]);
 
@@ -250,6 +254,14 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
       tempFiles.current.push(result.uri);
       setPurgedImageUri(result.uri);
       setIsPurged(true);
+
+      try {
+        const info = await FileSystem.getInfoAsync(result.uri);
+        setPurgedFileSize(info.exists ? (info as { size?: number }).size ?? null : null);
+      } catch {
+        setPurgedFileSize(null);
+      }
+
       await incrementDailyCount();
 
       const purgedFields = exifFields.map((f) => ({
@@ -304,6 +316,7 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
     setExifFields([]);
     setIsPurged(false);
     setPurgedImageUri(null);
+    setPurgedFileSize(null);
     setBlackoutRects([]);
   }, []);
 
@@ -322,6 +335,7 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
         exifFields,
         isPurged,
         purgedImageUri,
+        purgedFileSize,
         blackoutRects,
         isPurging,
         dailyCount,
