@@ -1,0 +1,43 @@
+Agis comme un développeur expert React Native, Expo, et Android (Samsung Galaxy Store). Nous allons créer une application mobile complète de A à Z appelée "Scrub: Privacy Guard". 
+
+L'objectif de l'application est de supprimer les métadonnées EXIF/GPS des photos partagées depuis la galerie et de permettre un floutage visuel avant le partage final. L'application doit être optimisée pour une monétisation via le SDK RevenueCat pour le Samsung Galaxy Store.
+
+Génère le code complet, propre et documenté en suivant cette structure et ces fonctionnalités :
+
+### 1. CONFIGURATION & DEPENDANCES
+- Utilise Expo (React Native) avec TypeScript.
+- Intègre les bibliothèques nécessaires pour :
+  - Gérer une extension de partage (Share Extension / Android Send Intent) pour intercepter une image depuis la galerie.
+  - Lire et modifier les données EXIF locales (comme `react-native-exif` ou `expo-media-library` adapté pour Android).
+  - Le SDK RevenueCat pour le Galaxy Store (`react-native-purchases` paramétré pour Samsung).
+  - Un système de dessin simple sur écran pour appliquer un flou/pixelisation au doigt.
+
+### 2. ÉCRAN PRINCIPAL : FLUX D'INTERCEPTION & UX (AVANT / APRÈS)
+Quand l'image est interceptée via le menu "Partager" :
+- **État "AVANT" (Lecture) :** 
+  - Affiche l'image au centre.
+  - En bas, affiche un panneau coulissant (BottomSheet) avec les métadonnées lues en Rouge/Orange (Exemple: "📍 GPS: 48.8566, 2.3522", "📷 Appareil: Samsung S26", "📅 Date: 10/07/2026").
+- **L'Action (Bouton Purger) :**
+  - Un gros bouton central stylé "Purger les données".
+- **État "APRÈS" (Suppression) :**
+  - Une fois cliqué, applique une micro-animation de scan.
+  - Écrase le fichier avec une version sans EXIF/GPS.
+  - Actualise le panneau du bas qui passe au Vert ("📍 GPS: Supprimé", "📷 Appareil: Anonyme").
+
+### 3. INTERFACE DE CENSURE VISUELLE (BLUR/BLACKOUT)
+- Ajoute un bouton "Éditer le visuel".
+- Permets à l'utilisateur de glisser son doigt sur l'image pour dessiner des rectangles noirs ou des zones floutées afin de masquer du texte sensible (comme un numéro de carte ou un visage).
+
+### 4. INTÉGRATION REVENUECAT (SAMSUNG GALAXY STORE)
+- Initialise le SDK RevenueCat configuré avec `GalaxyBillingMode.TEST`.
+- Crée un compteur local : l'utilisateur a le droit de nettoyer 3 photos gratuitement par jour.
+- Si la limite est dépassée, bloque l'action de purge et affiche un magnifique écran de "Paywall" (Mode sombre, style premium/épuré) :
+  - Titre : "Passez à Scrub Pro"
+  - Liste à puces : "Nettoyage illimité", "Traitement des Vidéos (Bientôt)", "Zéro pub".
+  - Bouton d'achat relié à l'offre RevenueCat.
+
+### 5. EXPORTATION ET NETTOYAGE
+- Un bouton final "Partager l'image sécurisée" qui ouvre le menu de partage natif avec la nouvelle image modifiée.
+- Dès que le partage est fini, supprime les fichiers temporaires créés en local pour garantir une confidentialité à 100%.
+
+Génère d'abord l'architecture des fichiers requise, puis fournis le code complet pour le fichier d'initialisation, le composant de traitement d'image, le module EXIF et le Paywall RevenueCat.
