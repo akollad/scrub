@@ -13,17 +13,15 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useScrub } from "@/context/ScrubContext";
-import { useColors } from "@/hooks/useColors";
 
 const FEATURES = [
-  { icon: "zap", label: "Unlimited cleanings per day" },
-  { icon: "video", label: "Video metadata stripping (coming soon)" },
-  { icon: "shield", label: "Batch processing mode" },
-  { icon: "slash", label: "Zero ads, forever" },
+  { icon: "zap",       label: "Unlimited cleanings per day" },
+  { icon: "video",     label: "Video metadata stripping (coming soon)" },
+  { icon: "shield",    label: "Batch processing mode" },
+  { icon: "slash",     label: "Zero ads, forever" },
 ];
 
 export default function PaywallScreen() {
-  const colors = useColors();
   const insets = useSafeAreaInsets();
   const { purchasePro, setShowPaywall } = useScrub();
   const [purchasing, setPurchasing] = useState(false);
@@ -39,85 +37,114 @@ export default function PaywallScreen() {
     setPurchasing(false);
   };
 
-  const topPad =
-    Platform.OS === "web" ? 67 : insets.top;
-  const bottomPad =
-    Platform.OS === "web" ? 34 : insets.bottom;
+  const topPad    = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
   return (
-    <View style={[styles.root, { backgroundColor: "#07071A" }]}>
+    <View style={styles.root}>
+      {/* Deep navy → indigo background */}
       <LinearGradient
-        colors={["#1A0A3E", "#0A0520", "#07071A"]}
+        colors={["#0C0830", "#080618", "#06071A"]}
         style={StyleSheet.absoluteFill}
       />
 
+      {/* Top purple glow halo */}
+      <View style={[styles.topHalo, { top: topPad - 40 }]} />
+
+      {/* Close */}
       <Pressable
         style={[styles.closeBtn, { top: topPad + 12 }]}
         onPress={handleClose}
         hitSlop={12}
       >
-        <Feather name="x" size={22} color="rgba(255,255,255,0.5)" />
+        <Feather name="x" size={22} color="rgba(255,255,255,0.45)" />
       </Pressable>
 
       <View style={[styles.content, { paddingTop: topPad + 56, paddingBottom: bottomPad + 24 }]}>
+
+        {/* Badge */}
         <View style={styles.badge}>
-          <Feather name="shield" size={16} color="#00D4AA" />
-          <Text style={styles.badgeText}>SCRUB PRO</Text>
+          <LinearGradient
+            colors={["#3B7BFF", "#9B3EFF"]}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+            style={styles.badgeGradientBorder}
+          >
+            <View style={styles.badgeInner}>
+              <Feather name="shield" size={13} color="#8B9FFF" />
+              <Text style={styles.badgeText}>SCRUB PRO</Text>
+            </View>
+          </LinearGradient>
         </View>
 
-        <Text style={styles.headline}>Protect Without Limits</Text>
+        <Text style={styles.headline}>Protect Without{"\n"}Limits</Text>
         <Text style={styles.subheadline}>
           Unlimited privacy, one simple subscription.
         </Text>
 
+        {/* Features card */}
         <View style={styles.featuresCard}>
+          <LinearGradient
+            colors={["rgba(59,123,255,0.08)", "rgba(155,62,255,0.08)"]}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
           {FEATURES.map((feat) => (
             <View key={feat.icon} style={styles.featureRow}>
-              <View style={styles.featureIcon}>
-                <Feather name={feat.icon as any} size={16} color="#00D4AA" />
+              <View style={styles.featureIconWrap}>
+                <LinearGradient
+                  colors={["rgba(59,123,255,0.22)", "rgba(155,62,255,0.22)"]}
+                  start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                  style={styles.featureIconBg}
+                >
+                  <Feather name={feat.icon as any} size={15} color="#8B9FFF" />
+                </LinearGradient>
               </View>
               <Text style={styles.featureLabel}>{feat.label}</Text>
+              <Feather name="check" size={14} color="#5B6EFF" />
             </View>
           ))}
         </View>
 
+        {/* Price */}
         <View style={styles.priceRow}>
           <Text style={styles.price}>$4.99</Text>
           <Text style={styles.pricePer}> / month</Text>
         </View>
         <Text style={styles.priceNote}>Cancel anytime. No commitment.</Text>
 
+        {/* CTA button */}
         <Pressable
-          style={({ pressed }) => [
-            styles.purchaseBtn,
-            { opacity: pressed || purchasing ? 0.85 : 1 },
-          ]}
+          style={({ pressed }) => [styles.purchaseBtn, { opacity: pressed || purchasing ? 0.82 : 1 }]}
           onPress={handlePurchase}
           disabled={purchasing}
         >
           <LinearGradient
-            colors={["#00D4AA", "#00A87E"]}
+            colors={["#3B7BFF", "#7B42FF", "#9B3EFF"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.purchaseBtnGradient}
           >
             {purchasing ? (
-              <ActivityIndicator color="#000" />
+              <ActivityIndicator color="#fff" />
             ) : (
               <>
-                <Feather name="zap" size={18} color="#000" />
+                <Feather name="zap" size={18} color="#fff" />
                 <Text style={styles.purchaseBtnText}>Upgrade to Pro</Text>
               </>
             )}
           </LinearGradient>
         </Pressable>
 
+        {/* Glow under button */}
+        <View style={styles.btnGlow} />
+
         <Pressable style={styles.restoreBtn} onPress={() => {}}>
           <Text style={styles.restoreText}>Restore purchases</Text>
         </Pressable>
 
         <Text style={styles.legalText}>
-          Payment charged to your account. Subscriptions auto-renew unless cancelled 24 hours before the end of the current period.
+          Payment charged to your account. Subscriptions auto-renew unless
+          cancelled 24 hours before the end of the current period.
         </Text>
       </View>
     </View>
@@ -127,6 +154,16 @@ export default function PaywallScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    backgroundColor: "#06071A",
+  },
+  topHalo: {
+    position: "absolute",
+    alignSelf: "center",
+    width: 320,
+    height: 320,
+    borderRadius: 160,
+    backgroundColor: "#3B7BFF",
+    opacity: 0.08,
   },
   closeBtn: {
     position: "absolute",
@@ -140,67 +177,77 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   badge: {
+    marginBottom: 28,
+    borderRadius: 100,
+    overflow: "hidden",
+  },
+  badgeGradientBorder: {
+    padding: 1.2,
+    borderRadius: 100,
+  },
+  badgeInner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(0, 212, 170, 0.12)",
+    backgroundColor: "#0E1030",
     borderRadius: 100,
     paddingHorizontal: 14,
     paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: "rgba(0, 212, 170, 0.3)",
-    marginBottom: 24,
   },
   badgeText: {
-    color: "#00D4AA",
+    color: "#8B9FFF",
     fontSize: 11,
     fontWeight: "700" as const,
-    letterSpacing: 2,
+    letterSpacing: 2.5,
     fontFamily: "Inter_700Bold",
   },
   headline: {
-    fontSize: 32,
+    fontSize: 34,
     fontWeight: "700" as const,
     color: "#F0F0F5",
     textAlign: "center",
     fontFamily: "Inter_700Bold",
-    marginBottom: 10,
-    letterSpacing: -0.5,
+    marginBottom: 12,
+    letterSpacing: -0.8,
+    lineHeight: 42,
   },
   subheadline: {
     fontSize: 15,
-    color: "rgba(240,240,245,0.55)",
+    color: "rgba(240,240,245,0.50)",
     textAlign: "center",
     fontFamily: "Inter_400Regular",
     marginBottom: 36,
   },
   featuresCard: {
     width: "100%",
-    backgroundColor: "rgba(255,255,255,0.05)",
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: "rgba(91,110,255,0.2)",
     padding: 20,
-    gap: 16,
+    gap: 18,
     marginBottom: 36,
+    overflow: "hidden",
   },
   featureRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
   },
-  featureIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: "rgba(0, 212, 170, 0.1)",
+  featureIconWrap: {
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  featureIconBg: {
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center",
+    borderRadius: 10,
   },
   featureLabel: {
     flex: 1,
     fontSize: 14,
-    color: "#F0F0F5",
+    color: "#E0E0F0",
     fontFamily: "Inter_500Medium",
   },
   priceRow: {
@@ -209,41 +256,51 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   price: {
-    fontSize: 44,
+    fontSize: 48,
     fontWeight: "700" as const,
     color: "#F0F0F5",
     fontFamily: "Inter_700Bold",
-    letterSpacing: -1,
+    letterSpacing: -1.5,
   },
   pricePer: {
-    fontSize: 16,
-    color: "rgba(240,240,245,0.5)",
+    fontSize: 17,
+    color: "rgba(240,240,245,0.45)",
     fontFamily: "Inter_400Regular",
   },
   priceNote: {
     fontSize: 12,
-    color: "rgba(240,240,245,0.4)",
+    color: "rgba(240,240,245,0.35)",
     fontFamily: "Inter_400Regular",
     marginBottom: 28,
   },
   purchaseBtn: {
     width: "100%",
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: "hidden",
-    marginBottom: 14,
+    marginBottom: 0,
   },
   purchaseBtnGradient: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 18,
+    paddingVertical: 19,
     gap: 10,
   },
   purchaseBtnText: {
     fontSize: 16,
     fontWeight: "700" as const,
-    color: "#000",
+    color: "#fff",
     fontFamily: "Inter_700Bold",
+    letterSpacing: 0.3,
+  },
+  btnGlow: {
+    width: 200,
+    height: 20,
+    borderRadius: 100,
+    backgroundColor: "#5B6EFF",
+    opacity: 0.25,
+    marginTop: 4,
+    marginBottom: 20,
   },
   restoreBtn: {
     padding: 10,
@@ -251,13 +308,13 @@ const styles = StyleSheet.create({
   },
   restoreText: {
     fontSize: 13,
-    color: "rgba(240,240,245,0.4)",
+    color: "rgba(240,240,245,0.35)",
     fontFamily: "Inter_400Regular",
     textDecorationLine: "underline",
   },
   legalText: {
     fontSize: 11,
-    color: "rgba(240,240,245,0.25)",
+    color: "rgba(240,240,245,0.22)",
     textAlign: "center",
     fontFamily: "Inter_400Regular",
     lineHeight: 16,

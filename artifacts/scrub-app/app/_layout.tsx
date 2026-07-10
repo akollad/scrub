@@ -39,7 +39,7 @@ const loadingStyles = StyleSheet.create({
   tagline: {
     marginTop: 6,
     fontSize: 13,
-    color: "rgba(0,212,170,0.65)",
+    color: "rgba(91,110,255,0.70)",
     letterSpacing: 1.5,
   },
 });

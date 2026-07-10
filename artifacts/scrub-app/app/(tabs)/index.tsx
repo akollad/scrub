@@ -450,15 +450,15 @@ export default function HomeScreen() {
 
         <View style={styles.emptyBody}>
           <LinearGradient
-            colors={["rgba(0,212,170,0.08)", "transparent"]}
+            colors={["rgba(59,123,255,0.10)", "transparent"]}
             style={styles.emptyGlow}
           />
           <View style={styles.emptyIconWrap}>
             <LinearGradient
-              colors={["rgba(0,212,170,0.15)", "rgba(0,212,170,0.04)"]}
+              colors={["rgba(59,123,255,0.18)", "rgba(155,62,255,0.06)"]}
               style={styles.emptyIconBg}
             >
-              <Feather name="shield" size={48} color="#00D4AA" />
+              <Feather name="shield" size={48} color="#5B6EFF" />
             </LinearGradient>
           </View>
           <Text style={styles.emptyTitle}>Privacy Guard</Text>
@@ -481,12 +481,12 @@ export default function HomeScreen() {
             onPress={pickImage}
           >
             <LinearGradient
-              colors={["#00D4AA", "#00A87E"]}
+              colors={["#3B7BFF", "#7B42FF", "#9B3EFF"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.pickBtnGradient}
             >
-              <Feather name="image" size={18} color="#000" />
+              <Feather name="image" size={18} color="#fff" />
               <Text style={styles.pickBtnText}>Select Photo</Text>
             </LinearGradient>
           </Pressable>
@@ -665,16 +665,21 @@ export default function HomeScreen() {
               onPress={purgeExif}
               disabled={isPurging}
             >
-              <View style={styles.purgeBtnInner}>
+              <LinearGradient
+                colors={["#3B7BFF", "#7B42FF", "#9B3EFF"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.purgeBtnInner}
+              >
                 <Feather
                   name={isPurging ? "loader" : "trash-2"}
                   size={18}
-                  color="#FF4B4B"
+                  color="#fff"
                 />
                 <Text style={styles.purgeBtnText}>
                   {isPurging ? "Purging..." : "Purge All Data"}
                 </Text>
-              </View>
+              </LinearGradient>
             </Pressable>
           ) : null}
 
@@ -684,12 +689,12 @@ export default function HomeScreen() {
               onPress={shareImage}
             >
               <LinearGradient
-                colors={["#00D4AA", "#00A87E"]}
+                colors={["#3B7BFF", "#7B42FF", "#9B3EFF"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.shareBtnGradient}
               >
-                <Feather name="share-2" size={18} color="#000" />
+                <Feather name="share-2" size={18} color="#fff" />
                 <Text style={styles.shareBtnText}>Share Secure Image</Text>
               </LinearGradient>
             </Pressable>
@@ -1042,7 +1047,7 @@ const styles = StyleSheet.create({
   },
   safeChipText: {
     fontSize: 11,
-    color: "#00D4AA",
+    color: "#8B9FFF",
     fontFamily: "Inter_600SemiBold",
   },
   actions: {
@@ -1050,9 +1055,7 @@ const styles = StyleSheet.create({
   },
   purgeBtn: {
     borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: "rgba(255,75,75,0.4)",
-    backgroundColor: "rgba(255,75,75,0.06)",
+    overflow: "hidden",
   },
   purgeBtnInner: {
     flexDirection: "row",
@@ -1064,7 +1067,7 @@ const styles = StyleSheet.create({
   purgeBtnText: {
     fontSize: 16,
     fontFamily: "Inter_700Bold",
-    color: "#FF4B4B",
+    color: "#fff",
     letterSpacing: 0.3,
   },
   shareBtn: {
@@ -1081,7 +1084,7 @@ const styles = StyleSheet.create({
   shareBtnText: {
     fontSize: 16,
     fontFamily: "Inter_700Bold",
-    color: "#000",
+    color: "#fff",
   },
   editBtn: {
     flexDirection: "row",
