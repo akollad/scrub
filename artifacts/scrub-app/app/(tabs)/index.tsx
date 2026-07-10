@@ -342,6 +342,7 @@ export default function HomeScreen() {
     exifFields,
     isPurged,
     isPurging,
+    purgedImageUri,
     purgedFileSize,
     dailyCount,
     isPro,
@@ -690,6 +691,20 @@ export default function HomeScreen() {
                 <Feather name="share-2" size={18} color="#000" />
                 <Text style={styles.shareBtnText}>Share Secure Image</Text>
               </LinearGradient>
+            </Pressable>
+          )}
+
+          {isPurged && purgedImageUri && (
+            <Pressable
+              style={({ pressed }) => [styles.compareBtn, { opacity: pressed ? 0.8 : 1 }]}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                router.push("/compare");
+              }}
+            >
+              <Feather name="columns" size={15} color="#9999CC" />
+              <Text style={styles.compareBtnText}>Compare Photos</Text>
+              <Feather name="chevron-right" size={14} color="#9999CC" />
             </Pressable>
           )}
 
@@ -1072,6 +1087,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_500Medium",
     color: "#7777AA",
+  },
+  compareBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(153,153,204,0.25)",
+    backgroundColor: "rgba(153,153,204,0.06)",
+  },
+  compareBtnText: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: "#9999CC",
+    flex: 1,
+    textAlign: "center",
   },
   proofBtn: {
     flexDirection: "row",

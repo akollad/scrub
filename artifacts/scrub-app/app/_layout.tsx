@@ -28,6 +28,7 @@ function RootLayoutNav() {
       <Stack.Screen name="paywall" options={{ headerShown: false, presentation: "modal" }} />
       <Stack.Screen name="batch" options={{ headerShown: false, presentation: "modal" }} />
       <Stack.Screen name="report" options={{ headerShown: false, presentation: "modal" }} />
+      <Stack.Screen name="compare" options={{ headerShown: false, presentation: "modal" }} />
     </Stack>
   );
 }
