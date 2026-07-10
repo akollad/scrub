@@ -9,14 +9,40 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { ScrubSplashAnimation } from "@/components/ScrubSplashAnimation";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ScrubProvider } from "@/context/ScrubContext";
 
 SplashScreen.preventAutoHideAsync();
+
+const loadingStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: "#070710",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 0,
+  },
+  wordmark: {
+    marginTop: 28,
+    fontSize: 22,
+    color: "#F0F0F5",
+    letterSpacing: 6,
+    fontWeight: "800",
+  },
+  tagline: {
+    marginTop: 6,
+    fontSize: 13,
+    color: "rgba(0,212,170,0.65)",
+    letterSpacing: 1.5,
+  },
+});
 
 const queryClient = new QueryClient();
 
@@ -47,7 +73,15 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded && !fontError) return null;
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View style={loadingStyles.root}>
+        <ScrubSplashAnimation size={210} />
+        <Text style={loadingStyles.wordmark}>SCRUB</Text>
+        <Text style={loadingStyles.tagline}>Privacy Guard</Text>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaProvider>

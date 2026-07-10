@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { generateProofCardHtml } from "@/lib/proofCard";
 
+import { ScrubSplashAnimation } from "@/components/ScrubSplashAnimation";
 import { useScrub } from "@/context/ScrubContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -755,6 +756,16 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      {isPurging && (
+        <View style={styles.purgeOverlay}>
+          <ScrubSplashAnimation size={190} isPurging />
+          <Text style={styles.purgeOverlayTitle}>Purging Metadata</Text>
+          <Text style={styles.purgeOverlaySubtitle}>
+            Stripping GPS, device identity & timestamps…
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -1122,6 +1133,29 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     color: "#00D4AA",
     letterSpacing: 0.2,
+  },
+  purgeOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(7,7,16,0.93)",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 0,
+  },
+  purgeOverlayTitle: {
+    marginTop: 28,
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+    color: "#F0F0F5",
+    letterSpacing: 0.5,
+  },
+  purgeOverlaySubtitle: {
+    marginTop: 8,
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: "#7777AA",
+    textAlign: "center",
+    paddingHorizontal: 40,
+    lineHeight: 20,
   },
   reportLink: {
     flexDirection: "row",
