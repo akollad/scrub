@@ -1,9 +1,12 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
+import * as Print from "expo-print";
 import { router } from "expo-router";
+import * as Sharing from "expo-sharing";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Animated,
   Dimensions,
   Image,
@@ -16,6 +19,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { generateProofCardHtml } from "@/lib/proofCard";
 
 import { useScrub } from "@/context/ScrubContext";
 import { useColors } from "@/hooks/useColors";
@@ -380,6 +385,39 @@ export default function HomeScreen() {
   const hiddenFields = exifFields.filter((f) => f.isHidden);
   const hiddenSensitiveCount = hiddenFields.filter((f) => f.isSensitive && !isPurged).length;
 
+  const [sharingProof, setSharingProof] = useState(false);
+
+  const shareProofCard = async () => {
+    if (!exifFields.length || sharingProof) return;
+    setSharingProof(true);
+    try {
+      const html = generateProofCardHtml(
+        exifFields,
+        selectedImage?.fileName ?? "photo.jpg",
+        new Date()
+      );
+      if (Platform.OS === "web") {
+        await Print.printAsync({ html });
+      } else {
+        const { uri } = await Print.printToFileAsync({ html });
+        const canShare = await Sharing.isAvailableAsync();
+        if (canShare) {
+          await Sharing.shareAsync(uri, {
+            mimeType: "application/pdf",
+            dialogTitle: "Share Proof Card",
+            UTI: "com.adobe.pdf",
+          });
+        } else {
+          Alert.alert("Saved", "Proof card saved to files.");
+        }
+      }
+    } catch {
+      Alert.alert("Error", "Could not generate proof card.");
+    } finally {
+      setSharingProof(false);
+    }
+  };
+
   const freeLeft = Math.max(0, 3 - dailyCount);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -652,6 +690,30 @@ export default function HomeScreen() {
                 <Feather name="share-2" size={18} color="#000" />
                 <Text style={styles.shareBtnText}>Share Secure Image</Text>
               </LinearGradient>
+            </Pressable>
+          )}
+
+          {isPurged && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.proofBtn,
+                { opacity: pressed || sharingProof ? 0.75 : 1 },
+              ]}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                shareProofCard();
+              }}
+              disabled={sharingProof}
+            >
+              <Feather
+                name={sharingProof ? "loader" : "file-text"}
+                size={15}
+                color="#00D4AA"
+              />
+              <Text style={styles.proofBtnText}>
+                {sharingProof ? "Generating..." : "Export Proof Card"}
+              </Text>
+              <Feather name="share" size={13} color="#00D4AA" />
             </Pressable>
           )}
 
@@ -1010,6 +1072,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_500Medium",
     color: "#7777AA",
+  },
+  proofBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: "rgba(0,212,170,0.35)",
+    backgroundColor: "rgba(0,212,170,0.06)",
+  },
+  proofBtnText: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    color: "#00D4AA",
+    letterSpacing: 0.2,
   },
   reportLink: {
     flexDirection: "row",
