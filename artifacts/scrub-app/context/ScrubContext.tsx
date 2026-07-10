@@ -16,6 +16,17 @@ import { Alert, Platform } from "react-native";
 
 const FREE_LIMIT = 3;
 const STORAGE_KEY = "scrub_daily_usage";
+const STATS_KEY = "scrub_lifetime_stats";
+
+const DEFAULT_STATS: LifetimeStats = {
+  totalCleaned: 0,
+  totalGpsStripped: 0,
+  totalDeviceStripped: 0,
+  totalDateStripped: 0,
+  totalBytesSaved: 0,
+  firstCleanDate: null,
+  lastCleanDate: null,
+};
 
 export interface ExifField {
   key: string;
@@ -49,6 +60,16 @@ export interface BatchItem {
   purgedUri?: string;
   purgedFileSize?: number;
   status: "pending" | "purging" | "done" | "error";
+}
+
+export interface LifetimeStats {
+  totalCleaned: number;
+  totalGpsStripped: number;
+  totalDeviceStripped: number;
+  totalDateStripped: number;
+  totalBytesSaved: number;
+  firstCleanDate: string | null;
+  lastCleanDate: string | null;
 }
 
 interface DailyUsage {
@@ -138,6 +159,7 @@ function parseExifToFields(exif: Record<string, unknown> | undefined | null): Ex
 }
 
 interface ScrubContextValue {
+  lifetimeStats: LifetimeStats;
   selectedImage: SelectedImage | null;
   exifFields: ExifField[];
   isPurged: boolean;
@@ -178,12 +200,49 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
   const [showPaywall, setShowPaywall] = useState(false);
   const [batchItems, setBatchItems] = useState<BatchItem[]>([]);
   const [isBatchPurging, setIsBatchPurging] = useState(false);
+  const [lifetimeStats, setLifetimeStats] = useState<LifetimeStats>(DEFAULT_STATS);
   const tempFiles = useRef<string[]>([]);
   const dailyCountRef = useRef(dailyCount);
 
   useEffect(() => {
     loadDailyCount();
+    loadLifetimeStats();
   }, []);
+
+  const loadLifetimeStats = async () => {
+    try {
+      const raw = await AsyncStorage.getItem(STATS_KEY);
+      if (raw) setLifetimeStats(JSON.parse(raw));
+    } catch { /* ignore */ }
+  };
+
+  const saveLifetimeStats = async (next: LifetimeStats) => {
+    setLifetimeStats(next);
+    try {
+      await AsyncStorage.setItem(STATS_KEY, JSON.stringify(next));
+    } catch { /* ignore */ }
+  };
+
+  const recordClean = async (params: {
+    gps?: boolean;
+    device?: boolean;
+    date?: boolean;
+    bytesSaved?: number;
+  }) => {
+    const raw = await AsyncStorage.getItem(STATS_KEY);
+    const current: LifetimeStats = raw ? JSON.parse(raw) : { ...DEFAULT_STATS };
+    const today = todayString();
+    const next: LifetimeStats = {
+      totalCleaned: current.totalCleaned + 1,
+      totalGpsStripped: current.totalGpsStripped + (params.gps ? 1 : 0),
+      totalDeviceStripped: current.totalDeviceStripped + (params.device ? 1 : 0),
+      totalDateStripped: current.totalDateStripped + (params.date ? 1 : 0),
+      totalBytesSaved: current.totalBytesSaved + Math.max(0, params.bytesSaved ?? 0),
+      firstCleanDate: current.firstCleanDate ?? today,
+      lastCleanDate: today,
+    };
+    await saveLifetimeStats(next);
+  };
 
   const loadDailyCount = async () => {
     try {
@@ -274,12 +333,21 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
       setPurgedImageUri(result.uri);
       setIsPurged(true);
 
+      let purgedSizeBytes: number | null = null;
       try {
         const info = await FileSystem.getInfoAsync(result.uri);
-        setPurgedFileSize(info.exists ? (info as { size?: number }).size ?? null : null);
+        purgedSizeBytes = info.exists ? (info as { size?: number }).size ?? null : null;
+        setPurgedFileSize(purgedSizeBytes);
       } catch {
         setPurgedFileSize(null);
       }
+
+      await recordClean({
+        gps: exifFields.find((f) => f.key === "gps")?.isSensitive ?? false,
+        device: exifFields.find((f) => f.key === "device")?.isSensitive ?? false,
+        date: exifFields.find((f) => f.key === "date")?.isSensitive ?? false,
+        bytesSaved: (selectedImage.fileSize ?? 0) - (purgedSizeBytes ?? 0),
+      });
 
       await incrementDailyCount();
 
@@ -421,6 +489,7 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
               : b
           )
         );
+        await recordClean({ bytesSaved: (item.fileSize ?? 0) - (pSize ?? 0) });
         await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       } catch {
         setBatchItems((prev) =>
@@ -462,6 +531,7 @@ export function ScrubProvider({ children }: { children: React.ReactNode }) {
   return (
     <ScrubContext.Provider
       value={{
+        lifetimeStats,
         selectedImage,
         exifFields,
         isPurged,

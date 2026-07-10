@@ -278,6 +278,7 @@ export default function HomeScreen() {
     purgedFileSize,
     dailyCount,
     isPro,
+    lifetimeStats,
     pickImage,
     purgeExif,
     shareImage,
@@ -325,11 +326,18 @@ export default function HomeScreen() {
             </View>
             <Text style={styles.logoText}>SCRUB</Text>
           </View>
-          {!isPro && (
-            <Pressable style={styles.proBadge} onPress={() => setShowPaywall(true)}>
-              <Text style={styles.proBadgeText}>{freeLeft} free left</Text>
-            </Pressable>
-          )}
+          <View style={styles.headerRight}>
+            {lifetimeStats.totalCleaned > 0 && (
+              <Pressable onPress={() => router.push("/report")} hitSlop={12}>
+                <Feather name="bar-chart-2" size={20} color="rgba(240,240,245,0.4)" />
+              </Pressable>
+            )}
+            {!isPro && (
+              <Pressable style={styles.proBadge} onPress={() => setShowPaywall(true)}>
+                <Text style={styles.proBadgeText}>{freeLeft} free left</Text>
+              </Pressable>
+            )}
+          </View>
         </View>
 
         <View style={styles.emptyBody}>
@@ -529,6 +537,17 @@ export default function HomeScreen() {
                 <Feather name="share-2" size={18} color="#000" />
                 <Text style={styles.shareBtnText}>Share Secure Image</Text>
               </LinearGradient>
+            </Pressable>
+          )}
+
+          {isPurged && (
+            <Pressable
+              style={({ pressed }) => [styles.reportLink, { opacity: pressed ? 0.7 : 1 }]}
+              onPress={() => router.push("/report")}
+            >
+              <Feather name="bar-chart-2" size={14} color="#7777AA" />
+              <Text style={styles.reportLinkText}>View Privacy Report</Text>
+              <Feather name="chevron-right" size={13} color="#444466" />
             </Pressable>
           )}
 
@@ -874,6 +893,19 @@ const styles = StyleSheet.create({
   },
   editBtnText: {
     fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: "#7777AA",
+  },
+  reportLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
+  reportLinkText: {
+    fontSize: 13,
     fontFamily: "Inter_500Medium",
     color: "#7777AA",
   },
