@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
@@ -12,6 +12,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -197,19 +198,28 @@ function MetadataRow({
   value,
   isSensitive,
   isPurged,
+  isHidden,
 }: {
   icon: string;
   label: string;
   value: string;
   isSensitive: boolean;
   isPurged: boolean;
+  isHidden?: boolean;
 }) {
-  const isRedNow = isSensitive && !isPurged;
-  const color = isRedNow ? "#FF4B4B" : isPurged && !isSensitive ? "#00D4AA" : "#7777AA";
+  const isRisk = isSensitive && !isPurged;
+  const color = isRisk
+    ? isHidden ? "#FF8C00" : "#FF4B4B"
+    : isPurged && isSensitive ? "#00D4AA"
+    : "#7777AA";
+  const iconBg = isRisk
+    ? isHidden ? "rgba(255,140,0,0.1)" : "rgba(255,75,75,0.1)"
+    : isPurged && isSensitive ? "rgba(0,212,170,0.1)"
+    : "rgba(119,119,170,0.08)";
 
   return (
     <View style={metaStyles.row}>
-      <View style={[metaStyles.iconWrap, { backgroundColor: isRedNow ? "rgba(255,75,75,0.1)" : isPurged ? "rgba(0,212,170,0.1)" : "rgba(119,119,170,0.08)" }]}>
+      <View style={[metaStyles.iconWrap, { backgroundColor: iconBg }]}>
         <Feather name={icon as any} size={14} color={color} />
       </View>
       <View style={metaStyles.rowContent}>
@@ -218,10 +228,13 @@ function MetadataRow({
           {value}
         </Text>
       </View>
-      {isRedNow && (
-        <View style={metaStyles.alertDot} />
+      {isRisk && !isHidden && <View style={metaStyles.alertDot} />}
+      {isRisk && isHidden && (
+        <View style={metaStyles.warnDot}>
+          <Feather name="alert-circle" size={13} color="#FF8C00" />
+        </View>
       )}
-      {isPurged && (
+      {isPurged && isSensitive && (
         <Feather name="check-circle" size={14} color="#00D4AA" />
       )}
     </View>
@@ -264,6 +277,55 @@ const metaStyles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     backgroundColor: "#FF4B4B",
+  },
+  warnDot: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
+
+const hiddenStyles = StyleSheet.create({
+  toggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 11,
+    paddingHorizontal: 10,
+    marginTop: 4,
+    marginBottom: 2,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,140,0,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(255,140,0,0.18)",
+  },
+  toggleLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+  },
+  warnIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 7,
+    backgroundColor: "rgba(255,140,0,0.14)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  warnIconSafe: {
+    backgroundColor: "rgba(0,212,170,0.1)",
+  },
+  toggleLabel: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: "#FF8C00",
+    letterSpacing: 0.2,
+  },
+  toggleSub: {
+    fontSize: 10,
+    fontFamily: "Inter_500Medium",
+    color: "rgba(255,140,0,0.65)",
+    marginTop: 1,
   },
 });
 
@@ -311,6 +373,12 @@ export default function HomeScreen() {
       scanAnim.setValue(0);
     }
   }, [isPurging]);
+
+  const [showHiddenFields, setShowHiddenFields] = useState(false);
+
+  const primaryFields = exifFields.filter((f) => !f.isHidden);
+  const hiddenFields = exifFields.filter((f) => f.isHidden);
+  const hiddenSensitiveCount = hiddenFields.filter((f) => f.isSensitive && !isPurged).length;
 
   const freeLeft = Math.max(0, 3 - dailyCount);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -397,7 +465,7 @@ export default function HomeScreen() {
     );
   }
 
-  const sensitiveCount = exifFields.filter((f) => f.isSensitive && !isPurged).length;
+  const sensitiveCount = primaryFields.filter((f) => f.isSensitive && !isPurged).length;
 
   return (
     <View style={[styles.root, { backgroundColor: "#070710" }]}>
@@ -481,7 +549,7 @@ export default function HomeScreen() {
             )}
           </View>
 
-          {exifFields.map((field) => (
+          {primaryFields.map((field) => (
             <MetadataRow
               key={field.key}
               icon={field.icon}
@@ -489,6 +557,53 @@ export default function HomeScreen() {
               value={field.value}
               isSensitive={field.isSensitive}
               isPurged={isPurged}
+            />
+          ))}
+
+          {hiddenFields.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setShowHiddenFields((v) => !v)}
+              activeOpacity={0.7}
+              style={hiddenStyles.toggleRow}
+            >
+              <View style={hiddenStyles.toggleLeft}>
+                <View style={[hiddenStyles.warnIcon, isPurged && hiddenStyles.warnIconSafe]}>
+                  <Feather
+                    name={isPurged ? "shield" : "alert-circle"}
+                    size={13}
+                    color={isPurged ? "#00D4AA" : "#FF8C00"}
+                  />
+                </View>
+                <View>
+                  <Text style={[hiddenStyles.toggleLabel, isPurged && { color: "#00D4AA" }]}>
+                    {isPurged
+                      ? `${hiddenFields.length} additional fields purged`
+                      : `${hiddenFields.length} hidden field${hiddenFields.length !== 1 ? "s" : ""} detected`}
+                  </Text>
+                  {!isPurged && hiddenSensitiveCount > 0 && (
+                    <Text style={hiddenStyles.toggleSub}>
+                      {hiddenSensitiveCount} additional risk{hiddenSensitiveCount !== 1 ? "s" : ""}
+                    </Text>
+                  )}
+                </View>
+              </View>
+              <Feather
+                name={showHiddenFields ? "chevron-up" : "chevron-down"}
+                size={15}
+                color="#FF8C00"
+              />
+            </TouchableOpacity>
+          )}
+
+          {showHiddenFields && hiddenFields.map((field) => (
+            <MetadataRow
+              key={field.key}
+              icon={field.icon}
+              label={field.label}
+              value={field.value}
+              isSensitive={field.isSensitive}
+              isPurged={isPurged}
+              isHidden
             />
           ))}
         </View>

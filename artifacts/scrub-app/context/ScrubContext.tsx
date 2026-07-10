@@ -34,6 +34,7 @@ export interface ExifField {
   icon: string;
   value: string;
   isSensitive: boolean;
+  isHidden?: boolean;
 }
 
 export interface SelectedImage {
@@ -153,6 +154,49 @@ function parseExifToFields(exif: Record<string, unknown> | undefined | null): Ex
       value: software,
       isSensitive: true,
     });
+  }
+
+  const hiddenMappings: Array<{ keys: string[]; label: string; icon: string }> = [
+    { keys: ["LensModel", "LensInfo"], label: "Lens Model", icon: "aperture" },
+    { keys: ["LensMake"], label: "Lens Maker", icon: "aperture" },
+    { keys: ["BodySerialNumber", "SerialNumber"], label: "Camera Serial No.", icon: "hash" },
+    { keys: ["CameraOwnerName", "OwnerName"], label: "Owner Name", icon: "user" },
+    { keys: ["Artist"], label: "Photographer", icon: "user" },
+    { keys: ["Copyright"], label: "Copyright", icon: "award" },
+    { keys: ["ImageDescription"], label: "Image Description", icon: "file-text" },
+    { keys: ["UserComment"], label: "User Comment", icon: "message-square" },
+    { keys: ["HostComputer"], label: "Processing Computer", icon: "monitor" },
+    { keys: ["ImageUniqueID"], label: "Unique Image ID", icon: "hash" },
+    { keys: ["FocalLength"], label: "Focal Length", icon: "zoom-in" },
+    { keys: ["Flash"], label: "Flash Info", icon: "zap" },
+    { keys: ["MeteringMode"], label: "Metering Mode", icon: "sliders" },
+    { keys: ["WhiteBalance"], label: "White Balance", icon: "sun" },
+    { keys: ["ExposureTime", "ShutterSpeedValue"], label: "Exposure Time", icon: "clock" },
+    { keys: ["FNumber", "ApertureValue"], label: "Aperture (f/stop)", icon: "aperture" },
+    { keys: ["ISOSpeedRatings", "ISO"], label: "ISO Speed", icon: "sliders" },
+  ];
+
+  for (const mapping of hiddenMappings) {
+    let value: string | undefined;
+    for (const key of mapping.keys) {
+      const raw = exif?.[key];
+      if (raw !== undefined && raw !== null && String(raw).trim()) {
+        value = String(raw).trim();
+        break;
+      }
+    }
+    if (value) {
+      fields.push({
+        key: mapping.keys[0]!,
+        label: mapping.label,
+        icon: mapping.icon,
+        value,
+        isSensitive: ["LensModel", "LensMake", "BodySerialNumber", "SerialNumber",
+          "CameraOwnerName", "OwnerName", "Artist", "Copyright",
+          "ImageDescription", "UserComment", "HostComputer", "ImageUniqueID"].includes(mapping.keys[0]!),
+        isHidden: true,
+      });
+    }
   }
 
   return fields;
